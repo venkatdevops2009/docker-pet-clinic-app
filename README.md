@@ -1,6 +1,6 @@
 # Pet Clinic Management System
 
-A comprehensive Spring Boot web application for managing pet clinic operations, including owner profiles, pet health records, veterinarian management, and appointment scheduling.
+A comprehensive Spring Boot web application for managing pet clinic operations, including owner profiles, pet health records, veterinarian management, and appointment scheduling. **Now containerized with Docker for easy deployment!**
 
 ## Features
 
@@ -12,6 +12,7 @@ A comprehensive Spring Boot web application for managing pet clinic operations, 
 ✅ **Responsive UI** - Beautiful Bootstrap 5 interface with mobile support  
 ✅ **Data Validation** - Input validation and error handling  
 ✅ **Database Persistence** - MySQL backend with JPA/Hibernate  
+✅ **Docker Support** - Containerized application and database for seamless deployment  
 
 ## Tech Stack
 
@@ -21,23 +22,64 @@ A comprehensive Spring Boot web application for managing pet clinic operations, 
 - **ORM**: Spring Data JPA + Hibernate
 - **Build**: Maven 3.8+
 - **Java**: JDK 17+
+- **Containerization**: Docker & Docker Compose
 
-## Prerequisites
+## Quick Start with Docker
 
-### Required Software
+### Prerequisites
+
+- **Docker**: Download from [docker.com](https://www.docker.com)
+- **Docker Compose**: Included with Docker Desktop
+
+### Verify Installation
+
+```bash
+docker --version
+docker-compose --version
+```
+
+### Run Application with Docker Compose
+
+```bash
+# Clone and navigate to the repository
+git clone https://github.com/venkatdevops2009/docker-pet-clinic-app.git
+cd docker-pet-clinic-app
+
+# Start services
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+The application will be available at: **http://localhost**
+
+**Database**: MySQL accessible on `localhost:3306`
+- Username: `petclinic`
+- Password: `petclinic`
+- Database: `petclinic`
+
+## Local Development Setup
+
+### Prerequisites
+
 - **Java 17+**: Download from [java.com](https://www.java.com)
 - **Maven 3.8+**: Download from [maven.apache.org](https://maven.apache.org)
 - **MySQL 8.0+**: Download from [mysql.com](https://www.mysql.com)
 - **IDE**: IntelliJ IDEA, Eclipse, or VS Code with Java extensions
 
 ### Verify Installation
+
 ```bash
 java -version
 mvn --version
 mysql --version
 ```
 
-## Installation & Setup
+## Local Installation & Setup
 
 ### Step 1: Create Project Structure
 
@@ -156,6 +198,35 @@ java -jar target/petclinc-app-1.0.0.jar
 
 The application will start at: **http://localhost:8080**
 
+## Docker Architecture
+
+### Services
+
+The Docker Compose configuration defines two main services:
+
+#### 1. MySQL Service (`petclinic-mysql`)
+- **Image**: Custom built from `./mysql/Dockerfile`
+- **Image Tag**: `piridi/petclinc-mysql:v1`
+- **Port**: `3306:3306`
+- **Environment Variables**:
+  - `MYSQL_ROOT_PASSWORD`: root
+  - `MYSQL_DATABASE`: petclinic
+  - `MYSQL_USER`: petclinic
+  - `MYSQL_PASSWORD`: petclinic
+- **Volumes**: `mysql-data:/var/lib/mysql` (persistent data)
+- **Health Check**: MySQL admin ping with 10s interval, 10 retries
+
+#### 2. Pet Clinic App Service (`petclinic-app`)
+- **Image**: Custom built from `./petclinc/Dockerfile`
+- **Image Tag**: `piridi/petclinc:v1`
+- **Port**: `80:8080` (HTTP)
+- **Depends On**: MySQL (waits for service_healthy status)
+- **Restart Policy**: Always
+
+### Named Volumes
+
+- `mysql-data`: Persists MySQL data across container restarts
+
 ## Usage Guide
 
 ### Dashboard
@@ -249,15 +320,147 @@ The application will start at: **http://localhost:8080**
 - `health_records` - Complete health history per pet
 - `appointments` - Scheduled appointments
 
+## Repository Structure
+
+```
+docker-pet-clinic-app/
+├── README.md
+├── docker-compose.yml          # Docker Compose configuration
+├── mysql/                       # MySQL Docker configuration
+│   └── Dockerfile             # MySQL container build
+├── petclinc/                    # Spring Boot application
+│   ├── Dockerfile             # Application container build
+│   ├── pom.xml                # Maven configuration
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/petclinic/
+│   │   │   │   ├── PetClinicApplication.java
+│   │   │   │   ├── model/        # Entity classes
+│   │   │   │   ├── repository/   # Data access layer
+│   │   │   │   ├── service/      # Business logic layer
+│   │   │   │   └── controller/   # Controller layer
+│   │   │   └── resources/
+│   │   │       ├── application.yml
+│   │   │       ├── templates/    # Thymeleaf templates
+│   │   │       │   ├── index.html
+│   │   │       │   ├── owners/
+│   │   │       │   ├── pets/
+│   │   │       │   ├── health-records/
+│   │   │       │   ├── vets/
+│   │   │       │   └── appointments/
+│   │   │       └── static/
+│   │   │           └── css/      # Bootstrap & custom CSS
+│   │   └── test/
+│   │       └── java/com/petclinic/
+│   └── target/
+└── volumes/
+    └── mysql-data/              # Persistent MySQL data
+```
+
+## Docker Management Commands
+
+### Build Images
+
+```bash
+# Build all services
+docker-compose build
+
+# Build specific service
+docker-compose build mysql
+docker-compose build petclinic
+
+# Rebuild without cache
+docker-compose build --no-cache
+```
+
+### Container Management
+
+```bash
+# Start services in background
+docker-compose up -d
+
+# Start with logs
+docker-compose up
+
+# Stop services
+docker-compose stop
+
+# Stop and remove containers
+docker-compose down
+
+# Remove all volumes
+docker-compose down -v
+
+# View running containers
+docker-compose ps
+
+# View logs
+docker-compose logs -f
+
+# View specific service logs
+docker-compose logs -f petclinic
+docker-compose logs -f mysql
+```
+
+### Troubleshooting Docker
+
+```bash
+# Check service status
+docker-compose ps
+
+# View detailed logs
+docker-compose logs mysql
+docker-compose logs petclinic
+
+# Inspect MySQL container
+docker exec -it petclinic-mysql mysql -u petclinic -p petclinic
+
+# Execute command in running container
+docker exec -it petclinic-app bash
+```
+
 ## Troubleshooting
 
-### MySQL Connection Error
+### MySQL Connection Error (Docker)
+```
+Solution: Ensure MySQL service is healthy
+docker-compose ps          # Check status
+docker-compose logs mysql  # View MySQL logs
+```
+
+### Port 80 Already in Use (Docker)
+```
+Solution: Change port mapping in docker-compose.yml:
+ports:
+  - "8080:8080"  # Change external port to 8080
+```
+
+### Port 3306 Already in Use (Docker)
+```
+Solution: Change port mapping in docker-compose.yml:
+ports:
+  - "3307:3306"  # Change external port to 3307
+```
+
+### Container Won't Start
+```
+Solution: Check logs
+docker-compose logs petclinic
+docker-compose logs mysql
+
+# Rebuild and restart
+docker-compose down
+docker-compose build --no-cache
+docker-compose up -d
+```
+
+### MySQL Connection Error (Local Development)
 ```
 Solution: Verify MySQL is running and credentials in application.yml are correct
 Windows: services.msc → MySQL8.0 → check if Running
 ```
 
-### Port 8080 Already in Use
+### Port 8080 Already in Use (Local)
 ```
 Solution: Change port in application.yml:
 server:
@@ -272,35 +475,6 @@ Solution: All required fields are marked with *. Ensure they are filled.
 ### Database Not Found
 ```
 Solution: Ensure createDatabaseIfNotExist=true in JDBC URL (already set)
-```
-
-## File Structure
-
-```
-petclinc-app/
-├── src/
-│   ├── main/
-│   │   ├── java/com/petclinic/
-│   │   │   ├── PetClinicApplication.java
-│   │   │   ├── model/
-│   │   │   ├── repository/
-│   │   │   ├── service/
-│   │   │   └── controller/
-│   │   └── resources/
-│   │       ├── application.yml
-│   │       ├── templates/
-│   │       │   ├── index.html
-│   │       │   ├── owners/
-│   │       │   ├── pets/
-│   │       │   ├── health-records/
-│   │       │   ├── vets/
-│   │       │   └── appointments/
-│   │       └── static/
-│   │           └── css/
-│   └── test/
-├── target/
-├── pom.xml
-└── README.md
 ```
 
 ## Development Tips
@@ -327,16 +501,19 @@ Tables are auto-created with `ddl-auto: update` - Hibernate generates schema fro
 - ✅ Indexed primary and foreign keys
 - ✅ Service layer handles business logic
 - ✅ Thymeleaf template caching enabled (production)
+- ✅ Docker containerization enables horizontal scaling
 
 ## Security Considerations
 
 For production deployment:
-1. Use environment variables for database credentials
+1. Use environment variables for database credentials (change defaults in docker-compose.yml)
 2. Implement Spring Security for authentication
 3. Add HTTPS/SSL configuration
 4. Implement input sanitization
 5. Add CSRF protection
 6. Use password encryption for user accounts
+7. Use private Docker registries for images
+8. Implement network policies between containers
 
 ## Contributing
 
@@ -346,6 +523,7 @@ Guidelines for extending the application:
 3. Add validation annotations for user input
 4. Update both entity and template for new features
 5. Test CRUD operations thoroughly
+6. Update Docker configuration if needed
 
 ## License
 
@@ -354,13 +532,28 @@ This project is provided as-is for educational and commercial use.
 ## Support
 
 For issues or questions:
+
+### Docker Deployment
+1. Check Docker logs: `docker-compose logs`
+2. Verify services: `docker-compose ps`
+3. Ensure ports are available
+4. Check Docker daemon is running
+
+### Local Development
 1. Check Troubleshooting section
 2. Verify all prerequisites are installed
 3. Ensure MySQL is running and accessible
 4. Review application logs in console
+
+### General Support
+1. Check Troubleshooting section
+2. Verify all prerequisites are installed
+3. Review application logs
+4. Check database connectivity
 
 ---
 
 **Happy Pet Clinic Management! 🐾**
 
 Built with ❤️ for pet lovers worldwide.
+Docker containerization by: venkatdevops2009
